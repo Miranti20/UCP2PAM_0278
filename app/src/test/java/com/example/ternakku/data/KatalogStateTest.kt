@@ -20,9 +20,9 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -84,10 +84,10 @@ class KatalogStateTest {
             assertEquals(1, api.deleteCalls)
             assertEquals(1, api.listCalls)
         } finally {
-            detail?.viewModelScope?.cancel()
-            edit?.viewModelScope?.cancel()
-            create.viewModelScope.cancel()
-            list.viewModelScope.cancel()
+            detail?.viewModelScope?.coroutineContext?.get(Job)?.cancelAndJoin()
+            edit?.viewModelScope?.coroutineContext?.get(Job)?.cancelAndJoin()
+            create.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
+            list.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
             Dispatchers.resetMain()
         }
     }
@@ -206,8 +206,8 @@ class KatalogStateTest {
             assertEquals(api.requestIds[0], api.requestIds[1])
             assertTrue(api.requestIds[1] != api.requestIds[2])
         } finally {
-            reopened.viewModelScope.cancel()
-            first.viewModelScope.cancel()
+            reopened.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
+            first.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
             Dispatchers.resetMain()
         }
     }
@@ -229,7 +229,7 @@ class KatalogStateTest {
             assertEquals(listOf(2), list.state.value.data?.map(HewanDto::id))
             assertEquals(listOf(1), repository.hewan.value.map(HewanDto::id))
         } finally {
-            list.viewModelScope.cancel()
+            list.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
             Dispatchers.resetMain()
         }
     }
